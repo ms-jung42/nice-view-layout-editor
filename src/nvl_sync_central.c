@@ -63,10 +63,21 @@ static uint8_t others_keys[NVL_MAX_SOURCES];
 static uint8_t connected_mask; /* peripherals we have seen alive */
 static uint8_t known_down_mask; /* peripherals we positively saw drop */
 
+/* The output the user chose. ZMK main renamed the endpoint API (and added a
+ * "none" endpoint while nothing is connected), so pick the call by version:
+ * only main defines ZMK_ENDPOINT_NONE_COUNT. */
+static struct zmk_endpoint_instance chosen_endpoint(void) {
+#ifdef ZMK_ENDPOINT_NONE_COUNT
+    return zmk_endpoint_get_preferred();
+#else
+    return zmk_endpoints_selected();
+#endif
+}
+
 static uint32_t build_param1(uint8_t target) {
     uint32_t p1 = zmk_keymap_highest_layer_active() & NVL_P1_LAYER_MASK;
 
-    struct zmk_endpoint_instance ep = zmk_endpoints_selected();
+    struct zmk_endpoint_instance ep = chosen_endpoint();
     if (ep.transport == ZMK_TRANSPORT_BLE) {
         p1 |= NVL_P1_OUT_BLE;
         p1 |= (ep.ble.profile_index & NVL_P1_PROFILE_MASK) << NVL_P1_PROFILE_SHIFT;
