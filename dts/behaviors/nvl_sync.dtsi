@@ -1,0 +1,16 @@
+/*
+ * Receiver for the dongle's status relay. Include it in the devicetree of every
+ * split half (not the dongle):  #include <behaviors/nvl_sync.dtsi>
+ * The node name must stay `nvl_sync`.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/ {
+    behaviors {
+        nvl_sync: nvl_sync {
+            compatible = "zmk,behavior-nvl-sync";
+            #binding-cells = <2>;
+        };
+    };
+};

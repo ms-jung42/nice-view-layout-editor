@@ -1,0 +1,106 @@
+# SPDX-License-Identifier: MIT
+description: |
+  nice!view status screen layout (160x68 landscape or 68x160 portrait). Each child node is one
+  widget, drawn in order. Edit visually with the web editor in docs/ or by hand.
+
+compatible: "zmk,nvl-layout"
+
+properties:
+  orientation:
+    type: string
+    default: "landscape"
+    enum: ["landscape", "portrait"]
+    description: |
+      landscape = 160x68, portrait = 68x160 (the stock widget's orientation,
+      pins at the top). Widget coordinates are in this orientation.
+  rotate-180:
+    type: boolean
+    description: |
+      Flip the image. Landscape: pins on the left. Portrait: pins at the bottom.
+  invert:
+    type: boolean
+    description: White ink on black instead of black on white.
+  layer-names:
+    type: string-array
+    description: |
+      Names shown by `layer` widgets, by layer index. When omitted, each
+      keymap layer's display-name, label, or node name is used.
+
+child-binding:
+  description: One widget.
+  properties:
+    widget:
+      type: string
+      required: true
+      enum: ["text", "layer", "layers", "output", "link", "battery", "indicator", "rect", "bitmap",
+             "custom", "anim"]
+    x:
+      type: int
+      default: 0
+    y:
+      type: int
+      default: 0
+    w:
+      type: int
+      required: true
+    h:
+      type: int
+      required: true
+    font:
+      type: string
+      default: "normal"
+      enum: ["normal", "small"]
+    scale:
+      type: int
+      default: 1
+    align:
+      type: string
+      default: "left"
+      enum: ["left", "center", "right"]
+    style:
+      type: string
+      default: "default"
+      enum: ["default", "name", "number", "icon", "percent", "bar", "fill"]
+    half:
+      type: string
+      default: "left"
+      enum: ["left", "right"]
+    which:
+      type: string
+      default: "caps"
+      enum: ["caps", "num", "scroll"]
+    text:
+      type: string
+    frame:
+      type: boolean
+    inverse:
+      type: boolean
+    bitmap:
+      type: uint8-array
+      description: |
+        Row-major, MSB-first, ceil(w/8) bytes per row, 1 = ink. For "anim",
+        the frames back to back (frame count = length / (ceil(w/8) * h)).
+    custom:
+      type: string
+      description: |
+        Custom widget name (widget = "custom"). Must match NVL_CUSTOM_WIDGET(name)
+        in widgets/<name>.c and registerCustom('name') in docs/widgets/<name>.js.
+    params:
+      type: array
+      description: Integer parameters passed to a custom widget.
+    trigger:
+      type: string
+      default: "loop"
+      enum: ["loop", "keys", "typing"]
+      description: |
+        anim only. loop: cycle all frames while the keyboard is active.
+        keys: frame 0 when idle, then the next frame on every key press.
+        typing: frame 0 when idle, cycle the other frames while typing.
+    frame-ms:
+      type: int
+      default: 200
+      description: anim only. Time per frame for loop and typing.
+    idle-ms:
+      type: int
+      default: 1000
+      description: anim only. No key press for this long returns keys/typing to frame 0.

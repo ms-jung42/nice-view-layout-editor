@@ -1,0 +1,47 @@
+/*
+ * Wire format for the central -> peripheral status relay.
+ *
+ * The central invokes the `nvl_sync` behavior on each peripheral through ZMK's
+ * normal split command path (zmk_split_central_invoke_behavior), so it rides
+ * whatever split transport is active: BLE today, ESB (damex/zmk-feature-split-esb)
+ * or wired later. The whole status fits in the two 32-bit behavior params.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+#pragma once
+
+#include <zephyr/toolchain.h>
+#include <zephyr/sys/util.h>
+
+/* Must match the node name in dts/behaviors/nvl_sync.dtsi.
+ * ZMK's BLE split carries at most 8 characters of behavior name. */
+#define NVL_SYNC_BEHAVIOR_NAME "nvl_sync"
+BUILD_ASSERT(sizeof(NVL_SYNC_BEHAVIOR_NAME) <= 9, "behavior name too long for the BLE split");
+
+#define NVL_PROTO_VERSION 1
+#define NVL_MAX_SOURCES 2
+#define NVL_BATTERY_UNKNOWN 0xFF
+
+/* param1 */
+#define NVL_P1_LAYER_MASK 0xFFu       /* [7:0]  highest active layer index */
+#define NVL_P1_PROFILE_SHIFT 8         /* [11:8] active BLE profile index */
+#define NVL_P1_PROFILE_MASK 0xFu
+#define NVL_P1_OUT_BLE BIT(12)         /* selected output is BLE (else USB) */
+#define NVL_P1_USB_READY BIT(13)       /* USB HID ready (host attached) */
+#define NVL_P1_BLE_CONNECTED BIT(14)   /* active BLE profile connected */
+#define NVL_P1_BLE_OPEN BIT(15)        /* active BLE profile not bonded yet */
+#define NVL_P1_IND_SHIFT 16            /* [20:16] host LED indicators */
+#define NVL_P1_IND_MASK 0x1Fu
+#define NVL_P1_TARGET_SHIFT 21         /* [23:21] "you are split source N" */
+#define NVL_P1_TARGET_MASK 0x7u
+#define NVL_P1_PEERS_SHIFT 24          /* [27:24] connected peripheral mask */
+#define NVL_P1_PEERS_MASK 0xFu
+#define NVL_P1_VERSION_SHIFT 28        /* [31:28] protocol version */
+#define NVL_P1_VERSION_MASK 0xFu
+
+/* param2: byte 0/1 = battery % of split source 0/1 (NVL_BATTERY_UNKNOWN if unknown),
+ * byte 2 = running count (mod 256) of key presses on the OTHER halves, for
+ * key-driven animations; byte 3 reserved. */
+#define NVL_P2_BATTERY(p2, n) ((uint8_t)(((p2) >> (8 * (n))) & 0xFFu))
+#define NVL_P2_KEYS(p2) ((uint8_t)(((p2) >> 16) & 0xFFu))

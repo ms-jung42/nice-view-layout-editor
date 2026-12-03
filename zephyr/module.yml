@@ -1,0 +1,6 @@
+name: nice-view-layout
+build:
+  cmake: .
+  kconfig: Kconfig
+  settings:
+    dts_root: .

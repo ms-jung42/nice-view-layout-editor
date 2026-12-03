@@ -1,0 +1,9 @@
+# SPDX-License-Identifier: MIT
+description: |
+  Receives display status (layer, output, batteries, links) relayed by the
+  split central. Invoked by the central over the split link; not for keymaps.
+  The node must be named `nvl_sync`.
+
+compatible: "zmk,behavior-nvl-sync"
+
+include: two_param.yaml

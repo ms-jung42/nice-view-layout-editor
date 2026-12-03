@@ -1,0 +1,81 @@
+# nice!view landscape (NVL) status screen + central->peripheral status relay.
+# SPDX-License-Identifier: MIT
+
+config NVL_STATUS_SYNC
+    bool "Relay layer/output/battery status from the central to split halves"
+    depends on ZMK_SPLIT && ZMK_SPLIT_ROLE_CENTRAL
+    help
+      Enable on the dongle. Pushes status to every peripheral through the
+      `nvl_sync` behavior over the active split transport (BLE, ESB, wired).
+
+if NVL_STATUS_SYNC
+
+config NVL_SYNC_PERIPHERALS
+    int "Number of split peripherals to send status to"
+    default 2
+    range 1 2
+
+config NVL_SYNC_INTERVAL_MS
+    int "Periodic resend interval (ms)"
+    default 5000
+    help
+      Status is sent on every change; this resend lets a half that reconnected
+      or missed a packet catch up.
+
+config NVL_SYNC_DEBOUNCE_MS
+    int "Coalesce changes for this long before sending (ms)"
+    default 30
+
+config NVL_SYNC_KEYPRESSES
+    bool "Also relay key presses, so key-driven animations react to both halves"
+    help
+      Each half always sees its own presses. With this on, the dongle also sends
+      a count of presses made on the other half (one extra small packet per
+      burst of typing). Off: animations react to the display half's keys only.
+
+config NVL_SYNC_CONNECT_DELAY_MS
+    int "Delay after a half connects before the first send (ms)"
+    default 1000
+
+endif
+
+DT_COMPAT_ZMK_BEHAVIOR_NVL_SYNC := zmk,behavior-nvl-sync
+
+config NVL_SYNC_RECEIVER
+    bool
+    default $(dt_compat_enabled,$(DT_COMPAT_ZMK_BEHAVIOR_NVL_SYNC))
+    depends on ZMK_SPLIT && !ZMK_SPLIT_ROLE_CENTRAL
+
+config NVL_SCREEN
+    bool "Landscape nice!view status screen from a devicetree layout"
+    depends on ZMK_DISPLAY
+    depends on ZMK_SPLIT && !ZMK_SPLIT_ROLE_CENTRAL
+    select LV_USE_CANVAS
+    # LVGL 8 (ZMK v0.3) calls the image widget LV_USE_IMG, LVGL 9 LV_USE_IMAGE;
+    # the one this Zephyr lacks is simply undefined and ignored.
+    select LV_USE_IMG
+    select LV_USE_IMAGE
+    help
+      Replaces the stock nice!view widget (set CONFIG_NICE_VIEW_WIDGET_STATUS=n).
+      Needs a zmk,nvl-layout node and, for dongle status, CONFIG_NVL_STATUS_SYNC
+      on the central.
+
+if NVL_SCREEN || NVL_SYNC_RECEIVER
+
+choice NVL_HALF
+    prompt "Which half this firmware runs on"
+    default NVL_HALF_LEFT
+
+config NVL_HALF_LEFT
+    bool "Left"
+
+config NVL_HALF_RIGHT
+    bool "Right"
+
+endchoice
+
+config NVL_STALE_TIMEOUT_MS
+    int "Treat dongle status as lost after this long without an update (ms)"
+    default 16000
+
+endif
