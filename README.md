@@ -30,7 +30,7 @@ This repo is two things that work together:
 - Works over BLE split, wired split, and
   [damex/zmk-feature-split-esb](https://github.com/damex/zmk-feature-split-esb)
   (2.4 GHz ESB): the status relay rides ZMK's own split command channel.
-- ZMK `v0.3` (LVGL 8). The ZMK `main` (LVGL 9) code path is written but not built yet; see [Compatibility](#compatibility).
+- Builds on ZMK `v0.3` (LVGL 8) and ZMK `main` (Zephyr 4.1, LVGL 9); see [Compatibility](#compatibility).
 
 ## How it works
 
@@ -177,11 +177,11 @@ Full reference: [dts/bindings/zmk,nvl-layout.yaml](dts/bindings/zmk,nvl-layout.y
 
 - **ZMK v0.3** (Zephyr 3.5, LVGL 8): the target. The screen is a 1-bit
   indexed LVGL canvas filled from the module's own framebuffer.
-- **ZMK main** (Zephyr 4.1, LVGL 9): the split, keymap, battery, behavior and
-  display APIs this module uses are unchanged there. The screen code has an
-  LVGL 9 path (8-bit L8 canvas, as ZMK's own nice!view widget uses), but it has
-  not been compiled yet. Reports welcome. Remember that board names change on
-  main (`nice_nano_v2` → `nice_nano@2//zmk`).
+- **ZMK main** (Zephyr 4.1, LVGL 9.3): builds, tested at commit `08a86e66`.
+  The screen uses an 8-bit L8 canvas there, as ZMK's own nice!view widget does,
+  and the dongle reads the output through main's renamed endpoint API. Board
+  names change on main (`nice_nano_v2` → `nice_nano//zmk`), and the reusable
+  build workflow should be pinned to the same ZMK revision as `west.yml`.
 - **ESB split**: the dongle sends to each half by its source id, which works
   without the global broadcast that ESB lacks. Halves' batteries arrive through
   the usual ZMK event, and link state through the ESB module's
