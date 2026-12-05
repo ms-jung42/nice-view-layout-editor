@@ -213,6 +213,7 @@ static const uint8_t icon_check_rows[] = {0x02, 0x06, 0x8c, 0xd8, 0x70, 0x20};
 static const uint8_t icon_cross_rows[] = {0x88, 0xd8, 0x70, 0xd8, 0x88};
 static const uint8_t icon_open_rows[] = {0x70, 0x88, 0x10, 0x20, 0x00, 0x20};
 static const uint8_t icon_antenna_rows[] = {0x82, 0x54, 0x38, 0x10, 0x10, 0x10, 0x10};
+static const uint8_t icon_bolt_rows[] = {0x30, 0x60, 0xf0, 0x60, 0xc0, 0x80};
 
 const struct nvl_icon nvl_icons[NVL_ICON_COUNT] = {
     [NVL_ICON_USB] = {.w = 7, .h = 8, .rows = icon_usb_rows},
@@ -221,4 +222,5 @@ const struct nvl_icon nvl_icons[NVL_ICON_COUNT] = {
     [NVL_ICON_CROSS] = {.w = 5, .h = 5, .rows = icon_cross_rows},
     [NVL_ICON_OPEN] = {.w = 5, .h = 6, .rows = icon_open_rows},
     [NVL_ICON_ANTENNA] = {.w = 7, .h = 7, .rows = icon_antenna_rows},
+    [NVL_ICON_BOLT] = {.w = 4, .h = 6, .rows = icon_bolt_rows},
 };

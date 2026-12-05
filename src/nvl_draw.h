@@ -46,6 +46,10 @@ void nvl_line(const struct nvl_ctx *g, int x0, int y0, int x1, int y1);
 /* rows: MSB-first bytes, `stride` bytes per row; each set bit becomes an s x s block. */
 void nvl_blit(const struct nvl_ctx *g, const uint8_t *rows, int stride, int bw, int bh, int x,
               int y, int s);
+/* Like nvl_blit, but flips pixels instead of setting them, so a mark stays
+ * visible over both ink and background. */
+void nvl_blit_xor(const struct nvl_ctx *g, const uint8_t *rows, int stride, int bw, int bh, int x,
+                  int y, int s);
 void nvl_invert(const struct nvl_ctx *g);
 
 int nvl_font_height(int font, int s);

@@ -2,9 +2,8 @@
  * nice!view (160x68 Sharp memory LCD) status screen: renders the layout,
  * rotates it into the panel (portrait and/or 180 degrees), hands it to LVGL.
  *
- * LVGL 8 (ZMK v0.3): one 1-bit indexed canvas whose pixels are our buffer.
- * LVGL 9 (ZMK main): one 8-bit (L8) canvas, the format ZMK's own nice!view
- * widget uses there; each pixel is 0x00 or 0xFF.
+ * One 8-bit (L8) LVGL 9 canvas, the format ZMK's own nice!view widget uses;
+ * each pixel is 0x00 or 0xFF. Needs ZMK main (Zephyr 4.1, LVGL 9).
  *
  * SPDX-License-Identifier: MIT
  */
@@ -24,13 +23,11 @@
 #error "CONFIG_NVL_SCREEN replaces the stock widget: set CONFIG_NICE_VIEW_WIDGET_STATUS=n"
 #endif
 
-#if LVGL_VERSION_MAJOR >= 9
-#define NVL_LVGL9 1
-static uint8_t cbuf[LV_CANVAS_BUF_SIZE(NVL_PANEL_W, NVL_PANEL_H, 8, LV_DRAW_BUF_STRIDE_ALIGN)];
-#else
-#define PALETTE_BYTES (2 * sizeof(lv_color32_t))
-static uint8_t cbuf[LV_CANVAS_BUF_SIZE_INDEXED_1BIT(NVL_PANEL_W, NVL_PANEL_H)];
+#if LVGL_VERSION_MAJOR < 9
+#error "nice-view-layout needs LVGL 9 (ZMK main). For ZMK v0.3 use module commit 17356ab."
 #endif
+
+static uint8_t cbuf[LV_CANVAS_BUF_SIZE(NVL_PANEL_W, NVL_PANEL_H, 8, LV_DRAW_BUF_STRIDE_ALIGN)];
 
 static lv_obj_t *canvas;
 static uint8_t logical[NVL_LOGICAL_BYTES];
@@ -63,7 +60,6 @@ static void to_panel(int lw, int lh, int lstride) {
 }
 
 static void push_to_canvas(void) {
-#ifdef NVL_LVGL9
     lv_draw_buf_t *db = lv_canvas_get_draw_buf(canvas);
     uint8_t ink = nvl_layout_invert() ? 0xFF : 0x00;
     uint8_t bg = ink ^ 0xFF;
@@ -73,9 +69,6 @@ static void push_to_canvas(void) {
             row[x] = (panel[y * NVL_PANEL_STRIDE + (x >> 3)] & (0x80 >> (x & 7))) ? ink : bg;
         }
     }
-#else
-    memcpy(cbuf + PALETTE_BYTES, panel, NVL_PANEL_BYTES);
-#endif
     lv_obj_invalidate(canvas);
 }
 
@@ -121,15 +114,7 @@ lv_obj_t *zmk_display_status_screen(void) {
 
     canvas = lv_canvas_create(screen);
     lv_obj_align(canvas, LV_ALIGN_TOP_LEFT, 0, 0);
-#ifdef NVL_LVGL9
     lv_canvas_set_buffer(canvas, cbuf, NVL_PANEL_W, NVL_PANEL_H, LV_COLOR_FORMAT_L8);
-#else
-    lv_canvas_set_buffer(canvas, cbuf, NVL_PANEL_W, NVL_PANEL_H, LV_IMG_CF_INDEXED_1BIT);
-    /* index 0 = background, 1 = ink */
-    bool inv = nvl_layout_invert();
-    lv_canvas_set_palette(canvas, 0, inv ? lv_color_black() : lv_color_white());
-    lv_canvas_set_palette(canvas, 1, inv ? lv_color_white() : lv_color_black());
-#endif
 
     shown_valid = false;
     redraw(); /* we are already on the display work queue here */

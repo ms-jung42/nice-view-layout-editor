@@ -23,6 +23,8 @@ struct nvl_state {
     uint8_t battery_right;
     bool link_left; /* half <-> dongle link up */
     bool link_right;
+    bool usb_left; /* half is plugged into USB (charging, or full at 100%) */
+    bool usb_right;
 
     /* For animations */
     uint32_t now_ms;      /* uptime when this snapshot was taken */

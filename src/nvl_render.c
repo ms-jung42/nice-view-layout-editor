@@ -175,6 +175,24 @@ void nvl_blit(const struct nvl_ctx *g, const uint8_t *rows, int stride, int bw, 
     }
 }
 
+void nvl_blit_xor(const struct nvl_ctx *g, const uint8_t *rows, int stride, int bw, int bh, int x,
+                  int y, int s) {
+    for (int by = 0; by < bh; by++) {
+        for (int bx = 0; bx < bw; bx++) {
+            if (!(rows[by * stride + (bx >> 3)] & (0x80 >> (bx & 7)))) {
+                continue;
+            }
+            int xa = MAX(x + bx * s, g->x0), ya = MAX(y + by * s, g->y0);
+            int xb = MIN(x + bx * s + s, g->x1), yb = MIN(y + by * s + s, g->y1);
+            for (int yy = ya; yy < yb; yy++) {
+                for (int xx = xa; xx < xb; xx++) {
+                    g->fb[yy * g->stride + (xx >> 3)] ^= 0x80 >> (xx & 7);
+                }
+            }
+        }
+    }
+}
+
 void nvl_invert(const struct nvl_ctx *g) {
     for (int yy = g->y0; yy < g->y1; yy++) {
         for (int xx = g->x0; xx < g->x1; xx++) {
@@ -289,8 +307,11 @@ static void item_run(const struct nvl_ctx *g, const struct nvl_args *a, const st
     }
 }
 
+/* Plugged in: a bolt while charging, a check once it reads 100%. */
+static int usb_mark(uint8_t pct) { return pct != 0xFF && pct >= 100 ? NVL_ICON_CHECK : NVL_ICON_BOLT; }
+
 static void battery_icon(const struct nvl_ctx *g, const struct nvl_args *a, uint8_t pct,
-                         bool with_tip) {
+                         bool with_tip, bool usb) {
     int x = a->x, y = a->y, w = a->w, h = a->h;
     int tip_w = with_tip ? MAX(2, nvl_idiv(h, 4)) : 0;
     int tip_h = MAX(2, nvl_idiv(h, 2));
@@ -303,11 +324,17 @@ static void battery_icon(const struct nvl_ctx *g, const struct nvl_args *a, uint
     if (iw <= 0 || ih <= 0) {
         return;
     }
-    if (pct == 0xFF) {
+    if (pct != 0xFF) {
+        nvl_fill_rect(g, ix, iy, nvl_idiv(iw * MIN(pct, 100), 100), ih);
+    } else if (!usb) {
         nvl_line(g, ix, iy, ix + iw - 1, iy + ih - 1);
         nvl_line(g, ix, iy + ih - 1, ix + iw - 1, iy);
-    } else {
-        nvl_fill_rect(g, ix, iy, nvl_idiv(iw * MIN(pct, 100), 100), ih);
+    }
+    if (usb) {
+        const struct nvl_icon *ic = &nvl_icons[usb_mark(pct)];
+        int s = MAX(1, MIN(nvl_idiv(ih, ic->h), nvl_idiv(iw, ic->w)));
+        nvl_blit_xor(g, ic->rows, 1, ic->w, ic->h, ix + nvl_idiv(iw - ic->w * s, 2),
+                     iy + nvl_idiv(ih - ic->h * s, 2), s);
     }
 }
 
@@ -442,15 +469,21 @@ static void draw_widget(uint8_t *fb, const struct nvl_widget *wd, const struct n
 
     case W_BATTERY: {
         uint8_t pct = a->half == NVL_SIDE_RIGHT ? st->battery_right : st->battery_left;
+        bool usb = a->half == NVL_SIDE_RIGHT ? st->usb_right : st->usb_left;
         if (a->style == S_PERCENT) {
             if (pct == 0xFF) {
                 strcpy(buf, "--");
             } else {
                 snprintf(buf, sizeof(buf), "%u%%", (unsigned int)MIN(pct, 100));
             }
-            nvl_text_box(g, a, buf);
+            if (usb) {
+                struct item items[2] = {{.icon = -1, .text = buf}, {.icon = usb_mark(pct)}};
+                item_run(g, a, items, 2);
+            } else {
+                nvl_text_box(g, a, buf);
+            }
         } else {
-            battery_icon(g, a, pct, a->style != S_BAR);
+            battery_icon(g, a, pct, a->style != S_BAR, usb);
         }
         break;
     }

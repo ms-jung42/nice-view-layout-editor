@@ -107,6 +107,7 @@ properties panel.
 | `strokeRect(x, y, w, h)` | `nvl_stroke_rect(g, x, y, w, h)` | 1 px outline |
 | `line(x0, y0, x1, y1)` | `nvl_line(g, x0, y0, x1, y1)` | inclusive ends |
 | `blit(rows, stride, w, h, x, y, s)` | `nvl_blit(g, rows, stride, w, h, x, y, s)` | MSB-first bytes; each bit becomes an s×s block |
+| `blitXor(rows, stride, w, h, x, y, s)` | `nvl_blit_xor(g, rows, stride, w, h, x, y, s)` | like blit, but flips pixels: stays visible on ink and on background |
 | `invert()` | `nvl_invert(g)` | flips every pixel in the box |
 | `fontHeight(font, s)` | `nvl_font_height(font, s)` | |
 | `textWidth(font, str, s)` | `nvl_text_width(font, str, s)` | no trailing gap |
@@ -127,7 +128,7 @@ Names of constants:
 | JS | C |
 |---|---|
 | fonts `'normal'`, `'small'` | `NVL_FONT_NORMAL`, `NVL_FONT_SMALL` |
-| icons `'usb'`, `'bt'`, `'check'`, `'cross'`, `'open'`, `'antenna'` | `NVL_ICON_USB`, … `NVL_ICON_ANTENNA` |
+| icons `'usb'`, `'bt'`, `'check'`, `'cross'`, `'open'`, `'antenna'`, `'bolt'` | `NVL_ICON_USB`, … `NVL_ICON_BOLT` |
 | `a.align === 'center'` | `a->align == NVL_ALIGN_CENTER` |
 | `a.half === 'right'` | `a->half == NVL_SIDE_RIGHT` |
 | `a.font` (a name) | `a->font` (an index; pass it straight to the text functions) |
@@ -154,6 +155,7 @@ Status (`st`):
 | `st.indicators` | `st->indicators` | bit 0 num, 1 caps, 2 scroll |
 | `st.battery.left/right` | `st->battery_left/right` | 0–100, `0xFF` = unknown |
 | `st.link.left/right` | `st->link_left/right` | half connected to the dongle |
+| `st.usb.left/right` | `st->usb_left/right` | half plugged into USB (charging below 100%, full at 100%) |
 | `st.keys` | `st->keys` | key presses so far (wraps) |
 | `st.lastKey` | `st->last_key_ms` | time of the last press |
 | `st.now` | `st->now_ms` | current time, ms |

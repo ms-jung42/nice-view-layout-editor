@@ -136,6 +136,14 @@
       '...#...',
       '...#...',
     ],
+    bolt: [
+      '..##',
+      '.##.',
+      '####',
+      '.##.',
+      '##..',
+      '#...',
+    ],
   };
 
   function rowsToBytes(rows) {
@@ -263,7 +271,7 @@
       { name: 'small', gw: 3, gh: 5, adv: 4, glyphs: smallGlyphs },
     ],
     // order matters: index is used by the C renderer (enum nvl_icon)
-    iconOrder: ['usb', 'bt', 'check', 'cross', 'open', 'antenna'],
+    iconOrder: ['usb', 'bt', 'check', 'cross', 'open', 'antenna', 'bolt'],
     icons,
   };
 

@@ -46,6 +46,10 @@
 #include <zmk/events/position_state_changed.h>
 #endif
 
+#if IS_ENABLED(CONFIG_ZMK_INPUT_SPLIT)
+#include <zephyr/input/input.h>
+#endif
+
 #include "nvl_proto.h"
 
 LOG_MODULE_REGISTER(nvl_sync, CONFIG_ZMK_LOG_LEVEL);
@@ -60,19 +64,13 @@ LOG_MODULE_REGISTER(nvl_sync, CONFIG_ZMK_LOG_LEVEL);
 static uint8_t battery[NVL_MAX_SOURCES] = {NVL_BATTERY_UNKNOWN, NVL_BATTERY_UNKNOWN};
 /* Per target: presses that happened on any other half (it can't see those). */
 static uint8_t others_keys[NVL_MAX_SOURCES];
+static uint8_t usb_bits; /* NVL_P2_USB_ON / _KNOWN bits, already shifted down by 24 */
 static uint8_t connected_mask; /* peripherals we have seen alive */
 static uint8_t known_down_mask; /* peripherals we positively saw drop */
 
-/* The output the user chose. ZMK main renamed the endpoint API (and added a
- * "none" endpoint while nothing is connected), so pick the call by version:
- * only main defines ZMK_ENDPOINT_NONE_COUNT. */
-static struct zmk_endpoint_instance chosen_endpoint(void) {
-#ifdef ZMK_ENDPOINT_NONE_COUNT
-    return zmk_endpoint_get_preferred();
-#else
-    return zmk_endpoints_selected();
-#endif
-}
+/* The output the user chose. ("Selected" reads "none" while nothing is
+ * connected; "preferred" keeps the chosen USB / BT profile.) */
+static struct zmk_endpoint_instance chosen_endpoint(void) { return zmk_endpoint_get_preferred(); }
 
 static uint32_t build_param1(uint8_t target) {
     uint32_t p1 = zmk_keymap_highest_layer_active() & NVL_P1_LAYER_MASK;
@@ -115,6 +113,7 @@ static uint32_t build_param2(uint8_t target) {
         p2 |= (uint32_t)battery[i] << (8 * i);
     }
     p2 |= (uint32_t)others_keys[target] << 16;
+    p2 |= (uint32_t)usb_bits << 24;
     return p2;
 }
 
@@ -210,6 +209,31 @@ static int nvl_sync_listener(const zmk_event_t *eh) {
     request_sync(CONFIG_NVL_SYNC_DEBOUNCE_MS);
     return ZMK_EV_EVENT_BUBBLE;
 }
+
+/* USB power reports from the halves' zmk,nvl-power sensors, forwarded by
+ * ZMK's input-split to these proxy devices (dts/nvl/power_dongle.dtsi). */
+#if IS_ENABLED(CONFIG_ZMK_INPUT_SPLIT)
+static void power_event(int side, struct input_event *evt) {
+    if (evt->type != INPUT_EV_SW || evt->code != NVL_INPUT_CODE_USB_POWER) {
+        return;
+    }
+    uint8_t before = usb_bits;
+    WRITE_BIT(usb_bits, side, evt->value != 0);
+    usb_bits |= BIT(2 + side);
+    if (usb_bits != before) {
+        request_sync(CONFIG_NVL_SYNC_DEBOUNCE_MS);
+    }
+}
+
+#if DT_NODE_HAS_STATUS(DT_NODELABEL(nvl_power_left), okay)
+static void power_left_cb(struct input_event *evt, void *user_data) { power_event(NVL_SIDE_L, evt); }
+INPUT_CALLBACK_DEFINE(DEVICE_DT_GET(DT_NODELABEL(nvl_power_left)), power_left_cb, NULL);
+#endif
+#if DT_NODE_HAS_STATUS(DT_NODELABEL(nvl_power_right), okay)
+static void power_right_cb(struct input_event *evt, void *user_data) { power_event(NVL_SIDE_R, evt); }
+INPUT_CALLBACK_DEFINE(DEVICE_DT_GET(DT_NODELABEL(nvl_power_right)), power_right_cb, NULL);
+#endif
+#endif
 
 ZMK_LISTENER(nvl_sync, nvl_sync_listener);
 ZMK_SUBSCRIPTION(nvl_sync, zmk_layer_state_changed);

@@ -1,0 +1,25 @@
+/*
+ * Dongle (central) side of the halves' USB power sensors: receives what
+ * <nvl/power_left.dtsi> and <nvl/power_right.dtsi> forward over input-split
+ * (needs CONFIG_ZMK_POINTING=y). Include in the dongle's overlay.
+ * input-split regs 0x4e / 0x4f must not clash with your own input-splits.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/ {
+    split_inputs {
+        #address-cells = <1>;
+        #size-cells = <0>;
+
+        nvl_power_left: nvl_power_left@4e {
+            compatible = "zmk,input-split";
+            reg = <0x4e>;
+        };
+
+        nvl_power_right: nvl_power_right@4f {
+            compatible = "zmk,input-split";
+            reg = <0x4f>;
+        };
+    };
+};

@@ -28,6 +28,7 @@
 #include <zmk/events/activity_state_changed.h>
 #include <zmk/events/position_state_changed.h>
 
+#include "nvl_power.h"
 #include "nvl_proto.h"
 #include "nvl_state.h"
 
@@ -49,6 +50,7 @@ static void key_pressed(uint32_t count) {
 }
 
 __weak void nvl_screen_request_redraw(void) {}
+__weak int nvl_power_usb_present(void) { return -1; }
 
 static void stale_work_cb(struct k_work *work) {
     k_spinlock_key_t key = k_spin_lock(&lock);
@@ -129,15 +131,31 @@ void nvl_state_get(struct nvl_state *out) {
     bool peer_link = fresh && (peers & BIT(peer));
 
 #if IS_ENABLED(CONFIG_NVL_HALF_RIGHT)
+    const int self_side = NVL_SIDE_R, peer_side = NVL_SIDE_L;
+#else
+    const int self_side = NVL_SIDE_L, peer_side = NVL_SIDE_R;
+#endif
+    /* Own USB from the local sensor; the other half's as relayed by the dongle. */
+    int local_usb = nvl_power_usb_present();
+    bool self_usb = local_usb >= 0 ? local_usb == 1
+                                   : fresh && (p2 & NVL_P2_USB_KNOWN(self_side)) &&
+                                         (p2 & NVL_P2_USB_ON(self_side));
+    bool peer_usb = peer_link && (p2 & NVL_P2_USB_KNOWN(peer_side)) && (p2 & NVL_P2_USB_ON(peer_side));
+
+#if IS_ENABLED(CONFIG_NVL_HALF_RIGHT)
     out->battery_right = self_batt;
     out->battery_left = peer_batt;
     out->link_right = self_link;
     out->link_left = peer_link;
+    out->usb_right = self_usb;
+    out->usb_left = peer_usb;
 #else
     out->battery_left = self_batt;
     out->battery_right = peer_batt;
     out->link_left = self_link;
     out->link_right = peer_link;
+    out->usb_left = self_usb;
+    out->usb_right = peer_usb;
 #endif
 }
 

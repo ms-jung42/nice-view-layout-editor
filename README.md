@@ -13,14 +13,16 @@ This repo is two things that work together:
   keyboard state, then load from and commit to your zmk-config on GitHub;
 - a **ZMK module** that draws whatever layout you made. It also gives a split
   half's screen the information only the dongle or central has: active layer,
-  output and host connection, caps lock, and the other half's battery.
+  output and host connection, caps lock, the other half's battery, and whether
+  each half is charging.
 
 ## Features
 
 - Landscape (160×68) or portrait (68×160), with a 180° flip for either mounting
   (unflipped: pins on the left in landscape, at the top in portrait).
 - Built-in widgets: layer name, layer squares, output (USB / BT profile + state),
-  per-half battery (icon, bar, percent) and link status, caps/num/scroll
+  per-half battery (icon, bar, percent, with a lightning bolt while charging and
+  a check when full on USB) and link status, caps/num/scroll
   indicators, text, boxes and lines, 1-bit pictures.
 - **Animations**: loop, next frame per key press (the "typing pet" style), or
   loop while typing. Import several images, a sprite strip, or an animated GIF,
@@ -31,7 +33,7 @@ This repo is two things that work together:
 - Works over BLE split, wired split, and
   [damex/zmk-feature-split-esb](https://github.com/damex/zmk-feature-split-esb)
   (2.4 GHz ESB): the status relay rides ZMK's own split command channel.
-- Builds on ZMK `v0.3` (LVGL 8) and ZMK `main` (Zephyr 4.1, LVGL 9); see [Compatibility](#compatibility).
+- Requires ZMK `main` (Zephyr 4.1, LVGL 9); see [Compatibility](#compatibility).
 
 ## How it works
 
@@ -69,7 +71,7 @@ manifest:
   projects:
     - name: zmk
       remote: zmkfirmware
-      revision: v0.3
+      revision: main     # or a pinned main commit
       import: app/west.yml
     - name: nice-view-layout-editor
       remote: ms-jung42
@@ -99,7 +101,29 @@ In the shield's shared `.dtsi` or each half's `.overlay`:
 The half without a screen also needs it, or the dongle's messages to it fail
 (harmlessly, but they show in logs).
 
-### 4. The half with the screen
+### 4. Charging indicator (optional, nRF52 boards)
+
+Each half reads its own USB power and forwards it to the dongle through ZMK's
+input-split, so the screen can show a bolt while either half charges. Needs
+`CONFIG_ZMK_POINTING=y` on all three boards. In each half's `.overlay`:
+
+```dts
+#include <nvl/power_left.dtsi>    // in the left half's overlay
+#include <nvl/power_right.dtsi>   // in the right half's overlay
+```
+
+and in the dongle's `.overlay`:
+
+```dts
+#include <nvl/power_dongle.dtsi>
+```
+
+"Charging" means plugged in and below 100%; "full" means plugged in at 100%.
+The charger's own status isn't readable on the nice!nano, and the battery reads
+a little high while charging, so "full" can appear shortly before charging
+actually stops. These use input-split regs `0x4e` / `0x4f`.
+
+### 5. The half with the screen
 
 `.conf`:
 
@@ -148,7 +172,7 @@ layout as ASCII using the same renderer.
 | `layers` | one square per layer, active filled | square size = `h` |
 | `output` | USB or BT profile, with a ✓ / ✗ / ? state | `style = "name"` for plain text |
 | `link` | a half's link to the dongle | `half` |
-| `battery` | a half's battery | `half`, `style = "bar"` or `"percent"` |
+| `battery` | a half's battery; bolt while charging, check when full on USB | `half`, `style = "bar"` or `"percent"` |
 | `indicator` | text while a lock is on | `which = "caps" / "num" / "scroll"` |
 | `rect` | box, or a line with `h = <1>` | `style = "fill"` |
 | `bitmap` | 1-bit picture | `bitmap = [..]` |
@@ -173,16 +197,18 @@ Full reference: [dts/bindings/zmk,nvl-layout.yaml](dts/bindings/zmk,nvl-layout.y
 | `NVL_SCREEN` | n | the half with the screen: draw the layout |
 | `NVL_HALF_LEFT` / `_RIGHT` | left | which half this firmware is |
 | `NVL_STALE_TIMEOUT_MS` | 16000 | show `--` when the dongle has been silent this long |
+| `NVL_POWER` | from DT | USB power sensor (enabled by the `power_*.dtsi` includes) |
 
 ## Compatibility
 
-- **ZMK v0.3** (Zephyr 3.5, LVGL 8): the target. The screen is a 1-bit
-  indexed LVGL canvas filled from the module's own framebuffer.
-- **ZMK main** (Zephyr 4.1, LVGL 9.3): builds, tested at commit `08a86e66`.
-  The screen uses an 8-bit L8 canvas there, as ZMK's own nice!view widget does,
-  and the dongle reads the output through main's renamed endpoint API. Board
-  names change on main (`nice_nano_v2` → `nice_nano//zmk`), and the reusable
-  build workflow should be pinned to the same ZMK revision as `west.yml`.
+- **ZMK main** (Zephyr 4.1, LVGL 9.3) only, tested at commit `08a86e66`. The
+  screen is an 8-bit L8 canvas, as ZMK's own nice!view widget uses. Board names
+  on main look like `nice_nano//zmk`; pin the reusable build workflow to the
+  same ZMK revision as `west.yml`.
+- **ZMK v0.3** is no longer supported. The last commit that builds there is
+  [`17356ab`](https://github.com/ms-jung42/nice-view-layout-editor/tree/17356ab):
+  use `revision: 17356ab` in `west.yml` (it has everything except the
+  charging indicator).
 - **ESB split**: the dongle sends to each half by its source id, which works
   without the global broadcast that ESB lacks. Halves' batteries arrive through
   the usual ZMK event, and link state through the ESB module's

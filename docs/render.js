@@ -104,6 +104,22 @@
         }
       },
 
+      // Like blit, but flips pixels instead of setting them, so a mark stays
+      // visible over both ink and background (C: nvl_blit_xor).
+      blitXor(rows, stride, bw, bh, x, y, s = 1) {
+        for (let by = 0; by < bh; by++) {
+          for (let bx = 0; bx < bw; bx++) {
+            const byte = rows[by * stride + (bx >> 3)] || 0;
+            if (!(byte & (0x80 >> (bx & 7)))) continue;
+            const xa = Math.max(x + bx * s, clip.x0);
+            const ya = Math.max(y + by * s, clip.y0);
+            const xb = Math.min(x + bx * s + s, clip.x1);
+            const yb = Math.min(y + by * s + s, clip.y1);
+            for (let yy = ya; yy < yb; yy++) for (let xx = xa; xx < xb; xx++) fb[yy * W + xx] ^= 1;
+          }
+        }
+      },
+
       invert() {
         for (let yy = clip.y0; yy < clip.y1; yy++) for (let xx = clip.x0; xx < clip.x1; xx++) fb[yy * W + xx] ^= 1;
       },
@@ -125,6 +141,8 @@
           x += f.adv * s;
         }
       },
+
+      _icon: (icon) => iconOf(icon),
 
       iconWidth(icon, s = 1) {
         return iconOf(icon).w * s;
@@ -197,7 +215,12 @@
     }
   }
 
-  function batteryIcon(g, a, pct, withTip) {
+  const A_ICON = (g, name) => g._icon(name);
+
+  // Plugged in: a bolt while charging, a check once it reads 100%.
+  const usbMark = (pct) => (pct !== 0xff && pct >= 100 ? 'check' : 'bolt');
+
+  function batteryIcon(g, a, pct, withTip, usb) {
     const { x, y, w, h } = a;
     const tipW = withTip ? Math.max(2, idiv(h, 4)) : 0;
     const tipH = Math.max(2, idiv(h, 2));
@@ -209,11 +232,16 @@
     const iw = bodyW - 4;
     const ih = h - 4;
     if (iw <= 0 || ih <= 0) return;
-    if (pct === 0xff) {
+    if (pct !== 0xff) g.fillRect(ix, iy, idiv(iw * Math.min(pct, 100), 100), ih);
+    else if (!usb) {
       g.line(ix, iy, ix + iw - 1, iy + ih - 1);
       g.line(ix, iy + ih - 1, ix + iw - 1, iy);
-    } else {
-      g.fillRect(ix, iy, idiv(iw * Math.min(pct, 100), 100), ih);
+    }
+    if (usb) {
+      const m = usbMark(pct);
+      const s = Math.max(1, Math.min(idiv(ih, g.iconHeight(m)), idiv(iw, g.iconWidth(m))));
+      const ic = A_ICON(g, m);
+      g.blitXor(ic.rows, 1, ic.w, ic.h, ix + idiv(iw - ic.w * s, 2), iy + idiv(ih - ic.h * s, 2), s);
     }
   }
 
@@ -294,8 +322,12 @@
 
       case 'battery': {
         const pct = a.half === 'right' ? st.battery.right : st.battery.left;
-        if (a.style === 'percent') g.textBox(a, pct === 0xff ? '--' : Math.min(pct, 100) + '%');
-        else batteryIcon(g, a, pct, a.style !== 'bar');
+        const usb = !!(st.usb && (a.half === 'right' ? st.usb.right : st.usb.left));
+        if (a.style === 'percent') {
+          const str = pct === 0xff ? '--' : Math.min(pct, 100) + '%';
+          if (usb) itemRun(g, a, [{ text: str }, { icon: usbMark(pct) }]);
+          else g.textBox(a, str);
+        } else batteryIcon(g, a, pct, a.style !== 'bar', usb);
         break;
       }
 

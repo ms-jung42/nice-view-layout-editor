@@ -1,15 +1,16 @@
 # SPDX-License-Identifier: MIT
 
-if(CONFIG_NVL_STATUS_SYNC OR CONFIG_NVL_SCREEN OR CONFIG_NVL_SYNC_RECEIVER)
+if(CONFIG_NVL_STATUS_SYNC OR CONFIG_NVL_SCREEN OR CONFIG_NVL_SYNC_RECEIVER OR CONFIG_NVL_POWER)
   zephyr_library()
   zephyr_library_include_directories(${APPLICATION_SOURCE_DIR}/include)
   zephyr_library_include_directories(${CMAKE_CURRENT_SOURCE_DIR}/src)
 
   zephyr_library_sources_ifdef(CONFIG_NVL_STATUS_SYNC src/nvl_sync_central.c)
 
-  if(CONFIG_NVL_SCREEN OR CONFIG_NVL_SYNC_RECEIVER)
+  if(CONFIG_NVL_SCREEN OR CONFIG_NVL_SYNC_RECEIVER OR CONFIG_NVL_POWER)
     zephyr_library_sources(src/nvl_state.c)
   endif()
+  zephyr_library_sources_ifdef(CONFIG_NVL_POWER src/nvl_power.c)
   zephyr_library_sources_ifdef(CONFIG_NVL_SYNC_RECEIVER src/behavior_nvl_sync.c)
 
   if(CONFIG_NVL_SCREEN)

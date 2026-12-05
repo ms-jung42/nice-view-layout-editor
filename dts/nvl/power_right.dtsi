@@ -1,0 +1,25 @@
+/*
+ * USB power sensor on the RIGHT half, forwarded to the dongle through ZMK's
+ * input-split (needs CONFIG_ZMK_POINTING=y). Include in the right half's
+ * overlay only:  #include <nvl/power_right.dtsi>
+ * The dongle includes <nvl/power_dongle.dtsi>.
+ *
+ * SPDX-License-Identifier: MIT
+ */
+
+/ {
+    nvl_power: nvl_power {
+        compatible = "zmk,nvl-power";
+    };
+
+    split_inputs {
+        #address-cells = <1>;
+        #size-cells = <0>;
+
+        nvl_power_right: nvl_power_right@4f {
+            compatible = "zmk,input-split";
+            reg = <0x4f>;
+            device = <&nvl_power>;
+        };
+    };
+};

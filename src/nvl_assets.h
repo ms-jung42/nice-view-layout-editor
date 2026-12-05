@@ -30,6 +30,7 @@ enum nvl_icon_id {
     NVL_ICON_CROSS = 3,
     NVL_ICON_OPEN = 4,
     NVL_ICON_ANTENNA = 5,
+    NVL_ICON_BOLT = 6,
     NVL_ICON_COUNT
 };
 

@@ -159,7 +159,7 @@
   let layout;
   let sim = {
     fresh: true, layer: 0, outBle: false, profile: 0, usbReady: true, bleConnected: true, bleOpen: false,
-    indicators: 0, battery: { left: 86, right: 64 }, link: { left: true, right: true },
+    indicators: 0, battery: { left: 86, right: 64 }, link: { left: true, right: true }, usb: { left: false, right: false },
     active: true, keys: 0, lastKey: -1e9, autoType: false,
   };
   let keymapNames = [];
@@ -1018,7 +1018,7 @@
         ? '<label class="chk"><input type="checkbox" id="s_blec"> Host connected</label><label class="chk"><input type="checkbox" id="s_bleo"> Not paired yet</label>'
         : '<label class="chk"><input type="checkbox" id="s_usb"> USB host ready</label>'}</div>
       <div class="line"><label class="chk"><input type="checkbox" id="s_caps"> Caps</label><label class="chk"><input type="checkbox" id="s_num"> Num</label><label class="chk"><input type="checkbox" id="s_scroll"> Scroll</label></div>
-      ${['left', 'right'].map((h) => `<div class="batt"><span>${h === 'left' ? 'Left' : 'Right'}</span><input type="range" min="0" max="100" id="s_b_${h}" aria-label="${h} battery"><output id="s_bo_${h}"></output><label class="chk"><input type="checkbox" id="s_l_${h}"> Linked</label></div>`).join('')}
+      ${['left', 'right'].map((h) => `<div class="batt"><span>${h === 'left' ? 'Left' : 'Right'}</span><input type="range" min="0" max="100" id="s_b_${h}" aria-label="${h} battery"><output id="s_bo_${h}"></output><label class="chk"><input type="checkbox" id="s_l_${h}"> Linked</label><label class="chk"><input type="checkbox" id="s_u_${h}"> USB</label></div>`).join('')}
       <div class="line"><button type="button" class="btn small" id="s_tap">Tap a key</button><label class="chk"><input type="checkbox" id="s_auto"> Keep typing</label><label class="chk"><input type="checkbox" id="s_active"> Keyboard awake</label></div>`;
     $('s_fresh').checked = sim.fresh;
     $('s_layer').value = String(sim.layer);
@@ -1035,6 +1035,7 @@
       $('s_b_' + h).value = v === 0xff ? 0 : v;
       $('s_bo_' + h).textContent = v === 0xff ? '—' : v + '%';
       $('s_l_' + h).checked = sim.link[h];
+      $('s_u_' + h).checked = !!(sim.usb && sim.usb[h]);
     }
   }
 
@@ -1058,6 +1059,8 @@
       const h = id.slice(4);
       sim.battery[h] = parseInt(e.target.value, 10);
       $('s_bo_' + h).textContent = sim.battery[h] + '%';
+    } else if (id.startsWith('s_u_')) {
+      sim.usb = { ...(sim.usb || {}), [id.slice(4)]: e.target.checked };
     } else if (id.startsWith('s_l_')) {
       const h = id.slice(4);
       sim.link[h] = e.target.checked;

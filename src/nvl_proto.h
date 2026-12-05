@@ -42,6 +42,13 @@ BUILD_ASSERT(sizeof(NVL_SYNC_BEHAVIOR_NAME) <= 9, "behavior name too long for th
 
 /* param2: byte 0/1 = battery % of split source 0/1 (NVL_BATTERY_UNKNOWN if unknown),
  * byte 2 = running count (mod 256) of key presses on the OTHER halves, for
- * key-driven animations; byte 3 reserved. */
+ * key-driven animations; byte 3 = USB power of the left/right half. */
 #define NVL_P2_BATTERY(p2, n) ((uint8_t)(((p2) >> (8 * (n))) & 0xFFu))
 #define NVL_P2_KEYS(p2) ((uint8_t)(((p2) >> 16) & 0xFFu))
+#define NVL_SIDE_L 0
+#define NVL_SIDE_R 1
+#define NVL_P2_USB_ON(side) BIT(24 + (side))    /* half is plugged in */
+#define NVL_P2_USB_KNOWN(side) BIT(26 + (side)) /* dongle has heard from its sensor */
+
+/* Input event the zmk,nvl-power sensor reports (type INPUT_EV_SW, value 1 = plugged in). */
+#define NVL_INPUT_CODE_USB_POWER 0x4E56

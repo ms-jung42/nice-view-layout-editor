@@ -51,16 +51,24 @@ config NVL_SCREEN
     depends on ZMK_DISPLAY
     depends on ZMK_SPLIT && !ZMK_SPLIT_ROLE_CENTRAL
     select LV_USE_CANVAS
-    # LVGL 8 (ZMK v0.3) calls the image widget LV_USE_IMG, LVGL 9 LV_USE_IMAGE;
-    # the one this Zephyr lacks is simply undefined and ignored.
-    select LV_USE_IMG
     select LV_USE_IMAGE
     help
       Replaces the stock nice!view widget (set CONFIG_NICE_VIEW_WIDGET_STATUS=n).
       Needs a zmk,nvl-layout node and, for dongle status, CONFIG_NVL_STATUS_SYNC
       on the central.
 
-if NVL_SCREEN || NVL_SYNC_RECEIVER
+DT_COMPAT_ZMK_NVL_POWER := zmk,nvl-power
+
+config NVL_POWER
+    bool "USB power sensor for a split half (charging indicator)"
+    default $(dt_compat_enabled,$(DT_COMPAT_ZMK_NVL_POWER))
+    depends on SOC_SERIES_NRF52X
+    select INPUT
+    help
+      Polls the nRF52's VBUS detection. Enabled by including one of
+      dts/nvl/power_left.dtsi / power_right.dtsi in a half's overlay.
+
+if NVL_SCREEN || NVL_SYNC_RECEIVER || NVL_POWER
 
 choice NVL_HALF
     prompt "Which half this firmware runs on"

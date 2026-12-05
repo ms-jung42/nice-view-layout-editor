@@ -13,6 +13,7 @@
  *   --ble P          BLE output, profile P (0-4) (default USB)
  *   --left N --right N   battery %, or "x" for unknown (default 86 / 64)
  *   --caps           caps lock on
+ *   --usb-left / --usb-right   that half is plugged into USB
  *   --stale          no status from the dongle
  *   --keys N         key presses so far          (default 0)
  *   --since MS       ms since the last press     (default: never pressed)
@@ -61,6 +62,7 @@ for (let f = 0; f < frames; f++) {
     indicators: opt('caps', false) ? 2 : 0,
     battery: { left: batt(opt('left', 86)), right: batt(opt('right', 64)) },
     link: { left: true, right: opt('right', 64) !== 'x' },
+    usb: { left: !!opt('usb-left', false), right: !!opt('usb-right', false) },
     active: true,
     keys: Number(opt('keys', 0)),
     lastKey: since === null ? -1e9 : now0 - Number(since),
