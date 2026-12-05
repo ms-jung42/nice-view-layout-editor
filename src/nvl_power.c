@@ -57,7 +57,7 @@ static void poll_cb(struct k_work *work) {
     bool changed = atomic_set(&usb_present, now_present) != now_present;
 
     if (changed || data->force_send || now - data->last_sent >= cfg->resend_ms) {
-        input_report(data->dev, INPUT_EV_SW, NVL_INPUT_CODE_USB_POWER, now_present, true,
+        input_report(data->dev, NVL_INPUT_EV_TYPE, NVL_INPUT_CODE_USB_POWER, now_present, true,
                      K_NO_WAIT);
         data->last_sent = now;
         data->force_send = false;

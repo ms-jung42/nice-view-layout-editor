@@ -1,7 +1,8 @@
 # SPDX-License-Identifier: MIT
 description: |
-  USB power sensor for a split half (nRF52). Reports "plugged in" as an input
-  event (type INPUT_EV_SW) so ZMK's input-split can forward it to the dongle,
+  USB power sensor for a split half (nRF52). Reports "plugged in" as a
+  vendor-specific input event (type 0xFE) so ZMK's input-split can forward it
+  to the dongle,
   and tells this half's own nice!view directly. Use dts/nvl/power_*.dtsi.
 
 compatible: "zmk,nvl-power"

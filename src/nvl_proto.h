@@ -50,5 +50,8 @@ BUILD_ASSERT(sizeof(NVL_SYNC_BEHAVIOR_NAME) <= 9, "behavior name too long for th
 #define NVL_P2_USB_ON(side) BIT(24 + (side))    /* half is plugged in */
 #define NVL_P2_USB_KNOWN(side) BIT(26 + (side)) /* dongle has heard from its sensor */
 
-/* Input event the zmk,nvl-power sensor reports (type INPUT_EV_SW, value 1 = plugged in). */
+/* Input event the zmk,nvl-power sensor reports: a vendor-specific type
+ * (Zephyr reserves INPUT_EV_VENDOR_START 0xf0 .. 0xff), value 1 = plugged in.
+ * Nothing in ZMK interprets vendor types, so it never turns into a key or mouse event. */
+#define NVL_INPUT_EV_TYPE 0xFE
 #define NVL_INPUT_CODE_USB_POWER 0x4E56

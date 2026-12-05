@@ -214,7 +214,7 @@ static int nvl_sync_listener(const zmk_event_t *eh) {
  * ZMK's input-split to these proxy devices (dts/nvl/power_dongle.dtsi). */
 #if IS_ENABLED(CONFIG_ZMK_INPUT_SPLIT)
 static void power_event(int side, struct input_event *evt) {
-    if (evt->type != INPUT_EV_SW || evt->code != NVL_INPUT_CODE_USB_POWER) {
+    if (evt->type != NVL_INPUT_EV_TYPE || evt->code != NVL_INPUT_CODE_USB_POWER) {
         return;
     }
     uint8_t before = usb_bits;
