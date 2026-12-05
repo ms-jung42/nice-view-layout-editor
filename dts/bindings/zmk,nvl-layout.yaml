@@ -16,7 +16,8 @@ properties:
   rotate-180:
     type: boolean
     description: |
-      Flip the image. Landscape: pins on the left. Portrait: pins at the bottom.
+      Flip the image. Without it, landscape has the pins on the left and
+      portrait has them at the top; with it, right and bottom.
   invert:
     type: boolean
     description: White ink on black instead of black on white.

@@ -6,7 +6,6 @@
 / {
     nvl_layout {
         compatible = "zmk,nvl-layout";
-        rotate-180;
         layer-names = "BASE", "LOWER", "RAISE", "ADJUST";
 
         title {

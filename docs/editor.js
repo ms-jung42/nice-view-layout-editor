@@ -60,7 +60,7 @@
     text: '', frame: false, inverse: false, bitmap: [], custom: '', params: [], trigger: 'loop', frameMs: 200, idleMs: 1000, ...extra,
   });
   const NAMES = ['BASE', 'LOWER', 'RAISE', 'ADJUST'];
-  const base = (orientation, widgets, extra) => ({ orientation, rotate180: true, invert: false, writeLayerNames: true, layerNames: NAMES.slice(), widgets, ...extra });
+  const base = (orientation, widgets, extra) => ({ orientation, rotate180: false, invert: false, writeLayerNames: true, layerNames: NAMES.slice(), widgets, ...extra });
   const PRESETS = {
     'Split status': base('landscape', [
       wd('title', 'layer', 0, 0, 160, 22, { scale: 2, align: 'center', inverse: true }),
@@ -110,7 +110,7 @@
       wd('buddy', 'anim', 14, 106, 40, 24, { trigger: 'keys', idleMs: 800, bitmap: buddyFrames() }),
       wd('caps', 'indicator', 14, 134, 40, 12, { font: 'small', align: 'center', inverse: true }),
       wd('name', 'text', 0, 148, 68, 12, { align: 'center', text: 'ZMK', font: 'small', scale: 2 }),
-    ], { rotate180: false }),
+    ]),
     Blank: base('landscape', [], { writeLayerNames: false, layerNames: [] }),
   };
 
@@ -336,7 +336,8 @@
 
   function refresh(opts = {}) {
     syncDims();
-    const pins = layout.orientation === 'portrait' ? (layout.rotate180 ? 'bottom' : 'top') : layout.rotate180 ? 'left' : 'right';
+    // The panel's native orientation is landscape with the pins on the left.
+    const pins = layout.orientation === 'portrait' ? (layout.rotate180 ? 'bottom' : 'top') : layout.rotate180 ? 'right' : 'left';
     $('board').className = 'board pins-' + pins;
     $('pinsHint').textContent = `(pins ${pins === 'left' || pins === 'right' ? 'on the ' : 'at the '}${pins})`;
     for (const b of $('orient').querySelectorAll('button')) b.setAttribute('aria-pressed', String(b.dataset.v === layout.orientation));

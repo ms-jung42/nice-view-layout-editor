@@ -48,9 +48,11 @@ static void to_panel(int lw, int lh, int lstride) {
             if (!(logical[y * lstride + (x >> 3)] & (0x80 >> (x & 7)))) {
                 continue;
             }
-            /* Portrait is the logical image turned 90 degrees clockwise. */
-            int px = portrait ? NVL_PANEL_W - 1 - y : x;
-            int py = portrait ? x : y;
+            /* The panel's own orientation is landscape with the pins on the left.
+             * Portrait turns the logical image 90 degrees counter-clockwise into
+             * it, so the pins end up at the top. */
+            int px = portrait ? y : x;
+            int py = portrait ? NVL_PANEL_H - 1 - x : y;
             if (flip) {
                 px = NVL_PANEL_W - 1 - px;
                 py = NVL_PANEL_H - 1 - py;

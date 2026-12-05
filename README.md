@@ -17,7 +17,8 @@ This repo is two things that work together:
 
 ## Features
 
-- Landscape (160×68) or portrait (68×160), with a 180° flip for either mounting.
+- Landscape (160×68) or portrait (68×160), with a 180° flip for either mounting
+  (unflipped: pins on the left in landscape, at the top in portrait).
 - Built-in widgets: layer name, layer squares, output (USB / BT profile + state),
   per-half battery (icon, bar, percent) and link status, caps/num/scroll
   indicators, text, boxes and lines, 1-bit pictures.
