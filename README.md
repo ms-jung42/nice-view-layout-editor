@@ -177,6 +177,7 @@ layout as ASCII using the same renderer.
 | `rect` | box, or a line with `h = <1>` | `style = "fill"` |
 | `bitmap` | 1-bit picture | `bitmap = [..]` |
 | `anim` | frames | `trigger = "loop" / "keys" / "typing"`, `frame-ms`, `idle-ms` |
+| `mods` | Ctrl / Shift / Alt / Win: inverted while held, outlined while a sticky key is armed | `text` = 4 labels (default `CSAW`), `style = "active"` hides inactive ones |
 | `custom` | your code | `custom = "name"`, `params = <..>` |
 
 Every widget takes `x y w h`, and optionally `frame;` and `inverse;`. Fonts:

@@ -106,6 +106,8 @@ void nvl_state_get(struct nvl_state *out) {
     out->ble_connected = p1 & NVL_P1_BLE_CONNECTED;
     out->ble_open = p1 & NVL_P1_BLE_OPEN;
     out->indicators = (p1 >> NVL_P1_IND_SHIFT) & NVL_P1_IND_MASK;
+    out->mods = fresh ? (p2 >> NVL_P2_MODS_SHIFT) & NVL_MODS_MASK : 0;
+    out->mods_armed = fresh && out->mods && (p1 & NVL_P1_MODS_ARMED);
 
     uint8_t self = (p1 >> NVL_P1_TARGET_SHIFT) & NVL_P1_TARGET_MASK;
     if (self >= NVL_MAX_SOURCES) {

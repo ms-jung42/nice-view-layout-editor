@@ -126,6 +126,7 @@
     bitmap: [32, 32, {}],
     anim: [40, 24, { trigger: 'keys' }],
     custom: [48, 16, {}],
+    mods: [46, 12, { align: 'center' }],
   };
   const TYPE_HELP = {
     text: 'Fixed text.',
@@ -139,18 +140,21 @@
     bitmap: 'Your own 1-bit picture.',
     anim: 'Frames that play on a loop, per key press, or while typing. Frame 0 is the idle frame for key-driven modes.',
     custom: 'A widget you write yourself, in C for the firmware and JS for this preview. See CUSTOM_WIDGETS.md.',
+    mods: 'Ctrl / Shift / Alt / Win: inverted while held, outlined while a sticky key is armed. Text sets the 4 labels.',
   };
   const STYLES_FOR = {
     layer: ['default', 'number'],
     output: ['default', 'name'],
     battery: ['default', 'bar', 'percent'],
     rect: ['default', 'fill'],
+    mods: ['default', 'active'],
   };
   const STYLE_LABEL = {
     layer: { default: 'Name', number: 'Number' },
     output: { default: 'Icons', name: 'Text' },
     battery: { default: 'Icon', bar: 'Bar', percent: 'Percent' },
     rect: { default: 'Outline', fill: 'Filled' },
+    mods: { default: 'All four letters', active: 'Only active ones' },
   };
   const TRIGGER_LABEL = { loop: 'Loop while active', keys: 'Next frame per key press', typing: 'Loop while typing' };
   const styleOf = (w) => (STYLES_FOR[w.widget] && STYLES_FOR[w.widget].includes(w.style) ? w.style : 'default');
@@ -160,7 +164,7 @@
   let sim = {
     fresh: true, layer: 0, outBle: false, profile: 0, usbReady: true, bleConnected: true, bleOpen: false,
     indicators: 0, battery: { left: 86, right: 64 }, link: { left: true, right: true }, usb: { left: false, right: false },
-    active: true, keys: 0, lastKey: -1e9, autoType: false,
+    active: true, keys: 0, lastKey: -1e9, autoType: false, mods: 0, modsArmed: false,
   };
   let keymapNames = [];
   let selected = -1;
@@ -745,6 +749,7 @@
       t.id = 'p_text';
       t.maxLength = 40;
       if (s.widget === 'indicator') t.placeholder = R.WHICH_DEFAULT_TEXT[s.which];
+      if (s.widget === 'mods') { t.placeholder = R.MODS_DEFAULT_TEXT; t.maxLength = 4; }
       form.append(field('Text', t, 'full'));
     }
     if (STYLES_FOR[s.widget]) form.append(field('Style', selectInput('p_style', STYLES_FOR[s.widget], STYLE_LABEL[s.widget]), 'half'));
@@ -1017,6 +1022,7 @@
       <div class="line">${sim.outBle
         ? '<label class="chk"><input type="checkbox" id="s_blec"> Host connected</label><label class="chk"><input type="checkbox" id="s_bleo"> Not paired yet</label>'
         : '<label class="chk"><input type="checkbox" id="s_usb"> USB host ready</label>'}</div>
+      <div class="line"><span>Mods</span>${['Ctrl', 'Shift', 'Alt', 'Win'].map((m, i) => `<label class="chk"><input type="checkbox" id="s_m_${i}"> ${m}</label>`).join('')}<label class="chk"><input type="checkbox" id="s_marmed"> Sticky</label></div>
       <div class="line"><label class="chk"><input type="checkbox" id="s_caps"> Caps</label><label class="chk"><input type="checkbox" id="s_num"> Num</label><label class="chk"><input type="checkbox" id="s_scroll"> Scroll</label></div>
       ${['left', 'right'].map((h) => `<div class="batt"><span>${h === 'left' ? 'Left' : 'Right'}</span><input type="range" min="0" max="100" id="s_b_${h}" aria-label="${h} battery"><output id="s_bo_${h}"></output><label class="chk"><input type="checkbox" id="s_l_${h}"> Linked</label><label class="chk"><input type="checkbox" id="s_u_${h}"> USB</label></div>`).join('')}
       <div class="line"><button type="button" class="btn small" id="s_tap">Tap a key</button><label class="chk"><input type="checkbox" id="s_auto"> Keep typing</label><label class="chk"><input type="checkbox" id="s_active"> Keyboard awake</label></div>`;
@@ -1029,6 +1035,8 @@
     $('s_num').checked = !!(sim.indicators & 1);
     $('s_scroll').checked = !!(sim.indicators & 4);
     $('s_auto').checked = sim.autoType;
+    for (let i = 0; i < 4; i++) $('s_m_' + i).checked = !!(sim.mods & (1 << i));
+    $('s_marmed').checked = !!sim.modsArmed;
     $('s_active').checked = sim.active;
     for (const h of ['left', 'right']) {
       const v = sim.battery[h];
@@ -1051,6 +1059,8 @@
     else if (id === 's_bleo') sim.bleOpen = e.target.checked;
     else if (id === 's_usb') sim.usbReady = e.target.checked;
     else if (id === 's_auto') sim.autoType = e.target.checked;
+    else if (id.startsWith('s_m_')) sim.mods = e.target.checked ? (sim.mods | (1 << +id.slice(4))) : (sim.mods & ~(1 << +id.slice(4)));
+    else if (id === 's_marmed') sim.modsArmed = e.target.checked;
     else if (id === 's_active') sim.active = e.target.checked;
     else if (id === 's_caps' || id === 's_num' || id === 's_scroll') {
       const bit = { s_num: 1, s_caps: 2, s_scroll: 4 }[id];

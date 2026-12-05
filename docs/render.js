@@ -15,12 +15,13 @@
   const PANEL_H = 68;
 
   // Enum orders mirror dts/bindings/zmk,nvl-layout.yaml.
-  const WIDGETS = ['text', 'layer', 'layers', 'output', 'link', 'battery', 'indicator', 'rect', 'bitmap', 'custom', 'anim'];
+  const WIDGETS = ['text', 'layer', 'layers', 'output', 'link', 'battery', 'indicator', 'rect', 'bitmap', 'custom', 'anim', 'mods'];
   const TRIGGERS = ['loop', 'keys', 'typing'];
   const ORIENTATIONS = ['landscape', 'portrait'];
   const FONTS = ['normal', 'small'];
   const ALIGNS = ['left', 'center', 'right'];
-  const STYLES = ['default', 'name', 'number', 'icon', 'percent', 'bar', 'fill'];
+  const STYLES = ['default', 'name', 'number', 'icon', 'percent', 'bar', 'fill', 'active'];
+  const MODS_DEFAULT_TEXT = 'CSAW'; // Ctrl, Shift, Alt, Win (GUI)
   const HALVES = ['left', 'right'];
   const WHICH = ['caps', 'num', 'scroll'];
   const WHICH_BIT = { num: 0, caps: 1, scroll: 2 }; // HID LED bit order
@@ -143,6 +144,7 @@
       },
 
       _icon: (icon) => iconOf(icon),
+      _glyph: (font, ch) => fontOf(font).glyphs[glyphIndex(ch.charCodeAt(0))],
 
       iconWidth(icon, s = 1) {
         return iconOf(icon).w * s;
@@ -358,6 +360,36 @@
         break;
       }
 
+      case 'mods': {
+        // C S A W tiles: held = inverted, sticky-armed = outlined, inactive = plain.
+        const f = A.fonts[FONTS.indexOf(a.font)] || A.fonts[0];
+        const s = a.scale;
+        const pad = s;
+        const tileW = f.gw * s + 2 * pad;
+        const tileH = f.gh * s + 2 * pad;
+        const gap = 2 * s;
+        const mods = st.fresh ? st.mods || 0 : 0;
+        const armed = !!st.modsArmed;
+        const shown = [0, 1, 2, 3].filter((i) => a.style !== 'active' || mods & (1 << i));
+        const total = shown.length ? shown.length * tileW + (shown.length - 1) * gap : 0;
+        let x = g.alignX(a, total);
+        const y = g.centerY(a, tileH);
+        for (const i of shown) {
+          const ch = a.text && i < a.text.length ? a.text[i] : MODS_DEFAULT_TEXT[i];
+          const rows = g._glyph(a.font, ch);
+          const on = mods & (1 << i);
+          if (on && !armed) {
+            g.fillRect(x, y, tileW, tileH);
+            g.blitXor(rows, 1, f.gw, f.gh, x + pad, y + pad, s);
+          } else {
+            if (on) g.strokeRect(x, y, tileW, tileH);
+            g.blit(rows, 1, f.gw, f.gh, x + pad, y + pad, s);
+          }
+          x += tileW + gap;
+        }
+        break;
+      }
+
       case 'custom': {
         const def = CUSTOM[a.custom];
         if (def) def.draw(g, a, st);
@@ -381,7 +413,7 @@
   }
 
   const NVL_RENDER = {
-    PANEL_W, PANEL_H, WIDGETS, TRIGGERS, ORIENTATIONS, FONTS, ALIGNS, STYLES, HALVES, WHICH, WHICH_DEFAULT_TEXT,
+    PANEL_W, PANEL_H, WIDGETS, TRIGGERS, ORIENTATIONS, FONTS, ALIGNS, STYLES, HALVES, WHICH, WHICH_DEFAULT_TEXT, MODS_DEFAULT_TEXT,
     CUSTOM, registerCustom, dims, render, animFrame,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = NVL_RENDER;

@@ -156,6 +156,8 @@ Status (`st`):
 | `st.battery.left/right` | `st->battery_left/right` | 0–100, `0xFF` = unknown |
 | `st.link.left/right` | `st->link_left/right` | half connected to the dongle |
 | `st.usb.left/right` | `st->usb_left/right` | half plugged into USB (charging below 100%, full at 100%) |
+| `st.mods` | `st->mods` | bit 0 Ctrl, 1 Shift, 2 Alt, 3 GUI/Win (left/right merged; held or sticky) |
+| `st.modsArmed` | `st->mods_armed` | those modifiers are a sticky key waiting for the next key |
 | `st.keys` | `st->keys` | key presses so far (wraps) |
 | `st.lastKey` | `st->last_key_ms` | time of the last press |
 | `st.now` | `st->now_ms` | current time, ms |

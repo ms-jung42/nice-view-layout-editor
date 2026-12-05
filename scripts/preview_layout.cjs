@@ -14,6 +14,8 @@
  *   --left N --right N   battery %, or "x" for unknown (default 86 / 64)
  *   --caps           caps lock on
  *   --usb-left / --usb-right   that half is plugged into USB
+ *   --mods LETTERS   active modifiers, any of C S A W (e.g. --mods CS)
+ *   --armed          those modifiers are a sticky key waiting
  *   --stale          no status from the dongle
  *   --keys N         key presses so far          (default 0)
  *   --since MS       ms since the last press     (default: never pressed)
@@ -63,6 +65,8 @@ for (let f = 0; f < frames; f++) {
     battery: { left: batt(opt('left', 86)), right: batt(opt('right', 64)) },
     link: { left: true, right: opt('right', 64) !== 'x' },
     usb: { left: !!opt('usb-left', false), right: !!opt('usb-right', false) },
+    mods: [...String(opt('mods', '') === true ? '' : opt('mods', ''))].reduce((m, c) => m | (1 << 'CSAW'.indexOf(c.toUpperCase())), 0) & 15,
+    modsArmed: !!opt('armed', false),
     active: true,
     keys: Number(opt('keys', 0)),
     lastKey: since === null ? -1e9 : now0 - Number(since),

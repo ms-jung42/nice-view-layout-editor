@@ -42,9 +42,9 @@
 #include <zmk/events/split_esb_peripheral_changed.h>
 #endif
 
-#if IS_ENABLED(CONFIG_NVL_SYNC_KEYPRESSES)
+#include <zmk/hid.h>
+#include <zmk/events/keycode_state_changed.h>
 #include <zmk/events/position_state_changed.h>
-#endif
 
 #if IS_ENABLED(CONFIG_ZMK_INPUT_SPLIT)
 #include <zephyr/input/input.h>
@@ -71,6 +71,23 @@ static uint8_t known_down_mask; /* peripherals we positively saw drop */
 /* The output the user chose. ("Selected" reads "none" while nothing is
  * connected; "preferred" keeps the chosen USB / BT profile.) */
 static struct zmk_endpoint_instance chosen_endpoint(void) { return zmk_endpoint_get_preferred(); }
+
+/* Modifier panel. Explicit mods are the ones the user holds or has armed with a
+ * sticky key (not implicit ones a keycode like LC(C) adds). A modifier that is
+ * active while no key is physically down can only be a sticky key waiting for
+ * the next press: that is the "armed" state. */
+static atomic_t keys_down;
+static uint8_t mods_sent = 0xFF; /* NVL_MODS_* bits as last sent; 0xFF = never */
+
+static uint8_t current_mods(void) {
+    zmk_mod_flags_t m = zmk_hid_get_explicit_mods();
+    /* left/right merged: bit0 Ctrl, bit1 Shift, bit2 Alt, bit3 GUI/Win */
+    uint8_t v = (m | (m >> 4)) & NVL_MODS_MASK;
+    if (v && atomic_get(&keys_down) <= 0) {
+        v |= NVL_MODS_ARMED;
+    }
+    return v;
+}
 
 static uint32_t build_param1(uint8_t target) {
     uint32_t p1 = zmk_keymap_highest_layer_active() & NVL_P1_LAYER_MASK;
@@ -100,6 +117,9 @@ static uint32_t build_param1(uint8_t target) {
     p1 |= ((uint32_t)zmk_hid_indicators_get_current_profile() & NVL_P1_IND_MASK)
           << NVL_P1_IND_SHIFT;
 #endif
+    if (mods_sent != 0xFF && (mods_sent & NVL_MODS_ARMED)) {
+        p1 |= NVL_P1_MODS_ARMED;
+    }
 
     p1 |= ((uint32_t)target & NVL_P1_TARGET_MASK) << NVL_P1_TARGET_SHIFT;
     p1 |= ((uint32_t)connected_mask & NVL_P1_PEERS_MASK) << NVL_P1_PEERS_SHIFT;
@@ -114,6 +134,9 @@ static uint32_t build_param2(uint8_t target) {
     }
     p2 |= (uint32_t)others_keys[target] << 16;
     p2 |= (uint32_t)usb_bits << 24;
+    if (mods_sent != 0xFF) {
+        p2 |= ((uint32_t)mods_sent & NVL_MODS_MASK) << NVL_P2_MODS_SHIFT;
+    }
     return p2;
 }
 
@@ -121,6 +144,7 @@ static void sync_work_cb(struct k_work *work);
 static K_WORK_DELAYABLE_DEFINE(sync_work, sync_work_cb);
 
 static void sync_work_cb(struct k_work *work) {
+    mods_sent = current_mods();
     for (uint8_t i = 0; i < NVL_SOURCES; i++) {
         if (known_down_mask & BIT(i)) {
             continue; /* don't queue commands for a half we know is gone */
@@ -150,6 +174,35 @@ static void sync_work_cb(struct k_work *work) {
 }
 
 static void request_sync(uint32_t delay_ms) { k_work_reschedule(&sync_work, K_MSEC(delay_ms)); }
+
+/* Runs after the event that triggered it has been fully handled (HID updated),
+ * and only sends when the modifier panel would actually change. */
+static void mods_check_cb(struct k_work *work) {
+    if (current_mods() != mods_sent) {
+        request_sync(CONFIG_NVL_SYNC_DEBOUNCE_MS);
+    }
+}
+static K_WORK_DEFINE(mods_check_work, mods_check_cb);
+
+/* Counts physically held keys on all halves. Named to sort before ZMK's combo
+ * and hold-tap listeners (listeners run in name order), so it sees every raw
+ * press and release before anything captures them. */
+static int nvl_keys_listener(const zmk_event_t *eh) {
+    const struct zmk_position_state_changed *pos = as_zmk_position_state_changed(eh);
+    if (pos) {
+        if (pos->state) {
+            atomic_inc(&keys_down);
+        } else if (atomic_dec(&keys_down) <= 0) {
+            atomic_set(&keys_down, 0); /* never below zero */
+        }
+    }
+    k_work_submit(&mods_check_work);
+    return ZMK_EV_EVENT_BUBBLE;
+}
+
+ZMK_LISTENER(a_nvl_keys, nvl_keys_listener);
+ZMK_SUBSCRIPTION(a_nvl_keys, zmk_position_state_changed);
+ZMK_SUBSCRIPTION(a_nvl_keys, zmk_keycode_state_changed);
 
 static void peripheral_seen(uint8_t source, bool up) {
     if (source >= NVL_MAX_SOURCES) {

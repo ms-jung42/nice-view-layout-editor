@@ -34,7 +34,7 @@ child-binding:
       type: string
       required: true
       enum: ["text", "layer", "layers", "output", "link", "battery", "indicator", "rect", "bitmap",
-             "custom", "anim"]
+             "custom", "anim", "mods"]
     x:
       type: int
       default: 0
@@ -61,7 +61,7 @@ child-binding:
     style:
       type: string
       default: "default"
-      enum: ["default", "name", "number", "icon", "percent", "bar", "fill"]
+      enum: ["default", "name", "number", "icon", "percent", "bar", "fill", "active"]
     half:
       type: string
       default: "left"

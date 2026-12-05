@@ -236,6 +236,7 @@
     bitmap: ['bitmap', 'frame', 'inverse'],
     custom: ['custom', 'params', 'half', 'text', 'font', 'scale', 'align', 'frame', 'inverse'],
     anim: ['trigger', 'frameMs', 'idleMs', 'bitmap', 'frame', 'inverse'],
+    mods: ['style', 'text', 'font', 'scale', 'align', 'frame', 'inverse'],
   };
   const DEFAULTS = { font: 'normal', scale: 1, align: 'left', style: 'default', half: 'left', which: 'caps', text: '', trigger: 'loop', frameMs: 200, idleMs: 1000 };
   const DT_NAME = { frameMs: 'frame-ms', idleMs: 'idle-ms' };

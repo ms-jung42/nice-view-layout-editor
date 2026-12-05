@@ -25,6 +25,8 @@ struct nvl_state {
     bool link_right;
     bool usb_left; /* half is plugged into USB (charging, or full at 100%) */
     bool usb_right;
+    uint8_t mods;     /* bit0 Ctrl, bit1 Shift, bit2 Alt, bit3 GUI/Win (held or sticky) */
+    bool mods_armed;  /* those modifiers are a sticky key waiting for the next key */
 
     /* For animations */
     uint32_t now_ms;      /* uptime when this snapshot was taken */

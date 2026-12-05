@@ -19,7 +19,7 @@
 #define NVL_SYNC_BEHAVIOR_NAME "nvl_sync"
 BUILD_ASSERT(sizeof(NVL_SYNC_BEHAVIOR_NAME) <= 9, "behavior name too long for the BLE split");
 
-#define NVL_PROTO_VERSION 1
+#define NVL_PROTO_VERSION 2 /* 2: modifier panel; dongle and halves must match */
 #define NVL_MAX_SOURCES 2
 #define NVL_BATTERY_UNKNOWN 0xFF
 
@@ -31,8 +31,10 @@ BUILD_ASSERT(sizeof(NVL_SYNC_BEHAVIOR_NAME) <= 9, "behavior name too long for th
 #define NVL_P1_USB_READY BIT(13)       /* USB HID ready (host attached) */
 #define NVL_P1_BLE_CONNECTED BIT(14)   /* active BLE profile connected */
 #define NVL_P1_BLE_OPEN BIT(15)        /* active BLE profile not bonded yet */
-#define NVL_P1_IND_SHIFT 16            /* [20:16] host LED indicators */
-#define NVL_P1_IND_MASK 0x1Fu
+#define NVL_P1_IND_SHIFT 16            /* [18:16] host LEDs: num, caps, scroll */
+#define NVL_P1_IND_MASK 0x07u
+#define NVL_P1_MODS_ARMED BIT(19)      /* the active modifiers are a sticky key waiting */
+                                       /* [20] spare */
 #define NVL_P1_TARGET_SHIFT 21         /* [23:21] "you are split source N" */
 #define NVL_P1_TARGET_MASK 0x7u
 #define NVL_P1_PEERS_SHIFT 24          /* [27:24] connected peripheral mask */
@@ -49,6 +51,15 @@ BUILD_ASSERT(sizeof(NVL_SYNC_BEHAVIOR_NAME) <= 9, "behavior name too long for th
 #define NVL_SIDE_R 1
 #define NVL_P2_USB_ON(side) BIT(24 + (side))    /* half is plugged in */
 #define NVL_P2_USB_KNOWN(side) BIT(26 + (side)) /* dongle has heard from its sensor */
+#define NVL_P2_MODS_SHIFT 28                    /* [31:28] Ctrl, Shift, Alt, GUI/Win */
+
+/* Modifier panel bits (left/right merged) */
+#define NVL_MODS_CTRL BIT(0)
+#define NVL_MODS_SHIFT BIT(1)
+#define NVL_MODS_ALT BIT(2)
+#define NVL_MODS_GUI BIT(3)
+#define NVL_MODS_MASK 0x0Fu
+#define NVL_MODS_ARMED BIT(4) /* central-side only, sent as NVL_P1_MODS_ARMED */
 
 /* Input event the zmk,nvl-power sensor reports: a vendor-specific type
  * (Zephyr reserves INPUT_EV_VENDOR_START 0xf0 .. 0xff), value 1 = plugged in.

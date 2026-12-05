@@ -37,9 +37,10 @@ enum nvl_widget_type {
     W_RECT,
     W_BITMAP,
     W_CUSTOM,
-    W_ANIM
+    W_ANIM,
+    W_MODS
 };
-enum nvl_style { S_DEFAULT, S_NAME, S_NUMBER, S_ICON, S_PERCENT, S_BAR, S_FILL };
+enum nvl_style { S_DEFAULT, S_NAME, S_NUMBER, S_ICON, S_PERCENT, S_BAR, S_FILL, S_ACTIVE };
 enum nvl_which { WHICH_CAPS, WHICH_NUM, WHICH_SCROLL };
 enum nvl_trigger { T_LOOP, T_KEYS, T_TYPING };
 
@@ -521,6 +522,48 @@ static void draw_widget(uint8_t *fb, const struct nvl_widget *wd, const struct n
             wd->custom(g, a, st);
         }
         break;
+
+    case W_MODS: {
+        /* C S A W tiles: held = inverted, sticky-armed = outlined, inactive = plain. */
+        static const char def_text[] = "CSAW"; /* Ctrl, Shift, Alt, Win (GUI) */
+        const struct nvl_font *f = font_of(a->font);
+        int s = a->scale;
+        int pad = s;
+        int tile_w = f->gw * s + 2 * pad;
+        int tile_h = f->gh * s + 2 * pad;
+        int gap = 2 * s;
+        uint8_t mods = st->fresh ? st->mods : 0;
+        bool armed = st->mods_armed;
+        int n = 0;
+        for (int i = 0; i < 4; i++) {
+            if (a->style != S_ACTIVE || (mods & BIT(i))) {
+                n++;
+            }
+        }
+        int total = n ? n * tile_w + (n - 1) * gap : 0;
+        int x = nvl_align_x(a, total);
+        int y = nvl_center_y(a, tile_h);
+        size_t tlen = strlen(a->text);
+        for (int i = 0; i < 4; i++) {
+            bool on = mods & BIT(i);
+            if (a->style == S_ACTIVE && !on) {
+                continue;
+            }
+            char ch = (size_t)i < tlen ? a->text[i] : def_text[i];
+            const uint8_t *rows = f->glyphs + glyph_index(ch) * f->gh;
+            if (on && !armed) {
+                nvl_fill_rect(g, x, y, tile_w, tile_h);
+                nvl_blit_xor(g, rows, 1, f->gw, f->gh, x + pad, y + pad, s);
+            } else {
+                if (on) {
+                    nvl_stroke_rect(g, x, y, tile_w, tile_h);
+                }
+                nvl_blit(g, rows, 1, f->gw, f->gh, x + pad, y + pad, s);
+            }
+            x += tile_w + gap;
+        }
+        break;
+    }
 
     case W_ANIM: {
         int stride = (a->w + 7) >> 3;
